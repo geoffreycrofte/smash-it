@@ -1,0 +1,83 @@
+name: Benchmarks
+
+# The image cases of docs/benchmarks.md ("Every system") on GitHub's Windows, Linux and macOS runners: the same files
+# and commands everywhere (tools/benchmark-cli.ps1), to check that every system gives the same results. Run on demand
+# ("Run workflow"), and by a pull request that changes the benchmark itself. The table lands in the run's summary.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/benchmark-cli.ps1
+      - .github/workflows/benchmarks.yml
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: ubuntu-latest
+            name: linux
+          - os: macos-latest
+            name: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore bundled tools
+        uses: actions/cache@v6
+        with:
+          path: tools/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('tools/fetch-tools.ps1') }}
+
+      - name: Fetch bundled tools
+        shell: pwsh
+        run: ./tools/fetch-tools.ps1
+
+      # Windows measures both engines: WIC (its own build) and libvips (the plain .NET build, as on macOS and Linux).
+      - name: Measure
+        shell: pwsh
+        run: |
+          $os = @{ windows = 'Windows'; linux = 'Linux'; macos = 'macOS' }['${{ matrix.name }}']
+          $exe = if ($IsWindows) { '.exe' } else { '' }
+          dotnet build src/SmashIt.Cli -c Release -f net10.0 -nologo
+          ./tools/benchmark-cli.ps1 -Cli "src/SmashIt.Cli/bin/Release/net10.0/SmashIt.Cli$exe" -Label "$os (libvips)" -Output results.md
+          if ($IsWindows) {
+            dotnet build src/SmashIt.Cli -c Release -f net10.0-windows10.0.19041.0 -nologo
+            ./tools/benchmark-cli.ps1 -Cli src/SmashIt.Cli/bin/Release/net10.0-windows10.0.19041.0/SmashIt.Cli.exe -Label 'Windows (WIC)' -Output results.md
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: benchmarks-${{ matrix.name }}
+          path: results.md
+          if-no-files-found: error
+
+  summary:
+    needs: measure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: benchmarks-*
+
+      - name: Table
+        run: |
+          {
+            echo '| System | Case | Bytes | Time |'
+            echo '|---|---|---|---|'
+            cat benchmarks-windows/results.md benchmarks-linux/results.md benchmarks-macos/results.md | grep '^|'
+            echo
+            echo 'Inputs (one SHA-256 over all the files; the same on every system):'
+            echo
+            cat benchmarks-*/results.md | grep '^<!--' | sed 's/^<!-- \(.*\) -->$/- \1/'
+          } >> "$GITHUB_STEP_SUMMARY"

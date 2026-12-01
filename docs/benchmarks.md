@@ -289,6 +289,39 @@ smashit --folder --lossy -q 80 --max-size 2560 large/*    # large JPEGs scaled d
   be a little sharper and a little heavier at the same settings.
 - **libvips is a little faster here,** 10 to 30 % depending on the case.
 
+## Every system
+
+*Measured on 2026-12-01, for the macOS and Linux versions (phase 1 of `docs/cross-platform-plan.md`).*
+
+**Question:** do macOS and Linux give the same files as Windows, with the same settings?
+
+**Files and commands:** those of "libvips and WIC" above. The inputs' hash is the same on every runner
+(`AC6E6B33…7B7BCC`, one SHA-256 over the 27 files' hashes).
+
+**Machines:** GitHub's runners, not the development machine: `windows-latest`, `ubuntu-latest` and `macos-latest`
+(Apple Silicon). Windows measures both of its builds: WIC (the Windows app and command line) and libvips (as on macOS
+and Linux).
+
+**Method:** `tools/benchmark-cli.ps1`, run by the *Benchmarks* workflow (on demand, "Run workflow"): each case three
+times on a fresh copy of the files, output sizes added up, the time is the median and includes starting the program.
+
+**Results** (bytes, then time):
+
+| Case | Windows, WIC | Windows, libvips | Linux | macOS |
+|---|---|---|---|---|
+| Lossless PNG | 14,709,218 · 8.4 s | 14,709,218 · 6.7 s | 14,709,218 · 5.4 s | 14,709,218 · 7.2 s |
+| PNG → JPEG, quality 80 | 1,774,627 · 1.1 s | 1,774,627 · 0.9 s | 1,774,627 · 0.6 s | 1,774,627 · 1.7 s |
+| PNG → WebP, quality 80 | 1,434,822 · 1.6 s | 1,434,822 · 1.3 s | 1,434,822 · 0.8 s | 1,434,822 · 1.7 s |
+| 5000 px JPEG → 2560 px, quality 80 | 2,646,517 · 1.3 s | 2,746,423 · 0.8 s | 2,746,423 · 0.7 s | 2,746,423 · 0.9 s |
+
+**What it shows:**
+- **The same files everywhere with libvips:** Windows, Linux and macOS give the same sizes to the byte, in every
+  case. The bundled tools (oxipng, pngquant, cwebp…) are the same versions on each system and decide alone.
+- **Only scaling down differs, between the engines, not the systems:** WIC's results are 3.8 % lighter, as measured
+  above (Fant against Lanczos3).
+- **Times only compare within a column:** the runners are shared virtual machines, of different sizes. Linux is the
+  fastest here, macOS the slowest on short batches, where starting the program weighs more.
+
 ## Earlier measurements
 
 These figures appear in the README; their test files and commands weren't recorded at the time. They will be
