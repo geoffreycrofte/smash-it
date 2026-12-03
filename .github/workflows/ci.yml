@@ -75,6 +75,7 @@ jobs:
       - name: Build
         run: |
           dotnet build src/SmashIt.Cli -c Release -f net10.0 -warnaserror
+          dotnet build src/SmashIt.Desktop -c Release -warnaserror
           dotnet build tests/SmashIt.Core.Tests -c Release -f net10.0 -warnaserror
 
       - name: Test
@@ -91,5 +92,19 @@ jobs:
           path: |
             artifacts/smashit-*.tar.gz
             artifacts/SHA256SUMS-*.txt
+          retention-days: 7
+          if-no-files-found: error
+
+      # The app (Avalonia), to try out: "Smash It.app" on macOS, a folder on Linux. Kept a week, like the archive.
+      - name: Package the app
+        run: bash tools/package-desktop.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SmashIt-app-${{ runner.os == 'macOS' && 'macos-arm64' || 'linux-x64' }}
+          path: |
+            artifacts/SmashIt-*.zip
+            artifacts/SmashIt-*.tar.gz
+            artifacts/SHA256SUMS-app-*.txt
           retention-days: 7
           if-no-files-found: error
