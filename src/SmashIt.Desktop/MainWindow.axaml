@@ -1,0 +1,314 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:SmashIt.Presentation"
+        xmlns:vm="using:SmashIt.Presentation.ViewModels"
+        xmlns:local="using:SmashIt.Desktop"
+        x:Class="SmashIt.Desktop.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Smash It"
+        Icon="/Assets/SmashIt-titlebar.png"
+        Width="1040" Height="720" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
+
+  <!-- The same layout as the Windows app: files on the left, settings on the right when open, the footer below.
+       In this order in the markup, so that Tab follows the screen. -->
+  <Grid x:Name="Root" RowDefinitions="*,Auto" DragDrop.AllowDrop="True">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+
+      <Grid RowDefinitions="Auto,*">
+        <!-- New version available, or just updated -->
+        <Border Classes="card" Margin="16,0,16,12" IsVisible="{Binding Updates.IsBannerOpen}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="section" Text="{Binding Updates.BannerTitle}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Updates.BannerMessage}" TextWrapping="Wrap" />
+            <ProgressBar Value="{Binding Updates.DownloadProgress}" Maximum="100" IsVisible="{Binding Updates.IsDownloading}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Updates.IsIdle}">
+              <Button Content="{x:Static app:Strings.WhatsNew}" Command="{Binding Updates.ShowNotesCommand}"
+                      IsVisible="{Binding Updates.HasNotes}" />
+              <Button Content="{x:Static app:Strings.SkipVersion}" Command="{Binding Updates.SkipCommand}"
+                      IsVisible="{Binding Updates.IsUpdateOffered}" />
+              <Button Content="{x:Static app:Strings.Close}" Click="OnCloseBannerClick" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- File list -->
+        <Border Grid.Row="1" Classes="card" Margin="16,0" Padding="0">
+          <Grid RowDefinitions="Auto,*">
+            <!-- Column headers: only above files. -->
+            <Grid Margin="16,10" ColumnDefinitions="40,12,24,12,*,12,100,12,100,12,150,12,40" IsVisible="{Binding HasFiles}">
+              <TextBlock Grid.Column="4" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnFile}" />
+              <TextBlock Grid.Column="6" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnSize}" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="8" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnOptimized}" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="10" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnGain}" HorizontalAlignment="Right" />
+            </Grid>
+
+            <ListBox x:Name="FileList" Grid.Row="1" ItemsSource="{Binding Files}" SelectionMode="Multiple"
+                     Background="Transparent" IsVisible="{Binding HasFiles}"
+                     AutomationProperties.Name="{x:Static app:Strings.FileList}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:FileItem">
+                  <Grid ColumnDefinitions="40,12,24,12,*,12,100,12,100,12,150,12,40" Margin="0,2"
+                        Background="Transparent" ToolTip.Tip="{Binding Message}">
+                    <!-- Thumbnail, or an icon for the kind of file. -->
+                    <Border Width="40" Height="40" CornerRadius="4" ClipToBounds="True"
+                            Background="{DynamicResource SmashSubtleFill}">
+                      <Grid>
+                        <TextBlock Text="{Binding KindGlyph, Converter={x:Static local:Converters.Glyph}}" FontSize="18"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowKindGlyph}" />
+                        <Image Source="{Binding Thumbnail, Converter={x:Static local:Converters.Image}}" Stretch="UniformToFill"
+                               IsVisible="{Binding HasThumbnail}" />
+                      </Grid>
+                    </Border>
+                    <ProgressBar Grid.Column="2" IsIndeterminate="True" MinWidth="16" Width="16" Height="4"
+                                 IsVisible="{Binding IsWorking}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding StatusGlyph, Converter={x:Static local:Converters.Glyph}}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Folder}" TextTrimming="CharacterEllipsis" FontSize="12" Classes="secondary" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="6" Text="{Binding OriginalSizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="8" Text="{Binding FinalSizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="10" Text="{Binding GainText}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               Foreground="{DynamicResource SmashAccentText}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Empty state -->
+            <StackPanel Grid.Row="1" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
+                        IsVisible="{Binding IsEmpty}">
+              <TextBlock Text="⇣" FontSize="48" HorizontalAlignment="Center" Classes="secondary" />
+              <TextBlock Text="{x:Static app:Strings.EmptyTitle}" FontSize="20" FontWeight="SemiBold"
+                         TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" />
+              <TextBlock Text="{x:Static app:Strings.EmptyDetails}" Classes="secondary"
+                         TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" />
+              <!-- For those who don't or can't drag and drop. -->
+              <Button x:Name="EmptyAddButton" Classes="accent" HorizontalAlignment="Center" Margin="0,12,0,0"
+                      Content="{x:Static app:Strings.AddFiles}" Click="OnAddFilesClick" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Settings, one section per kind of file -->
+      <ScrollViewer Grid.Column="1" Width="360" Padding="0,0,16,0" IsVisible="{Binding IsSettingsOpen}">
+        <StackPanel Spacing="16" Margin="4,0,0,16">
+          <TextBlock Text="{x:Static app:Strings.Settings}" FontSize="20" FontWeight="SemiBold" />
+
+          <!-- Preset: one choice for every kind of file; touching a setting below turns it into "Custom". -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock x:Name="PresetLabel" Classes="section" Text="{x:Static app:Strings.Preset}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #PresetLabel}"
+                        ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" DisplayMemberBinding="{Binding Label, x:DataType=vm:PresetChoice}" />
+              <TextBlock Classes="note" Text="{Binding SelectedPreset.Description}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="section" Text="{x:Static app:Strings.Images}" />
+              <ToggleSwitch Content="{x:Static app:Strings.Compression}"
+                            OffContent="{x:Static app:Strings.Lossless}" OnContent="{x:Static app:Strings.Lossy}"
+                            IsChecked="{Binding ImageLossy}" />
+              <TextBlock Classes="label" Text="{x:Static app:Strings.Quality}" />
+              <Slider Minimum="1" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="10" IsSnapToTickEnabled="False"
+                      AutomationProperties.Name="{x:Static app:Strings.ImageQualityName}"
+                      IsEnabled="{Binding ImageLossy}" Value="{Binding ImageQuality}" />
+              <TextBlock Classes="label" Text="{x:Static app:Strings.ImageSize}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Static app:Strings.ImageSizeName}"
+                        ToolTip.Tip="{x:Static app:Strings.ImageSizeTip}" IsEnabled="{Binding ImageLossy}"
+                        ItemsSource="{Binding ImageSizes}" SelectedItem="{Binding SelectedImageSize}" DisplayMemberBinding="{Binding Label, x:DataType=vm:ImageSizeChoice}" />
+              <TextBlock x:Name="OutputFormatLabel" Classes="label" Text="{x:Static app:Strings.OutputFormat}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #OutputFormatLabel}"
+                        ItemsSource="{Binding OutputFormats}" SelectedItem="{Binding SelectedOutputFormat}" DisplayMemberBinding="{Binding Label, x:DataType=vm:OutputFormatChoice}" />
+              <TextBlock x:Name="AnimatedGifsLabel" Classes="label" Text="{x:Static app:Strings.AnimatedGifs}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #AnimatedGifsLabel}"
+                        ToolTip.Tip="{x:Static app:Strings.AnimatedGifsTip}" IsEnabled="{Binding ImageLossy}"
+                        ItemsSource="{Binding AnimatedGifChoices}" SelectedItem="{Binding SelectedAnimatedGif}" DisplayMemberBinding="{Binding Label, x:DataType=vm:AnimatedGifChoice}" />
+              <TextBlock x:Name="EffortLabel" Classes="label" Text="{x:Static app:Strings.Effort}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EffortLabel}"
+                        ToolTip.Tip="{x:Static app:Strings.EffortTip}"
+                        ItemsSource="{Binding Efforts}" SelectedItem="{Binding SelectedEffort}" DisplayMemberBinding="{Binding Label, x:DataType=vm:EffortChoice}" />
+              <CheckBox Content="{x:Static app:Strings.StripMetadata}" ToolTip.Tip="{x:Static app:Strings.StripMetadataTip}"
+                        IsChecked="{Binding StripMetadata}" />
+              <Expander Header="{x:Static app:Strings.FineTuning}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="12">
+                  <TextBlock Classes="note" Text="{x:Static app:Strings.FineTuningNote}" />
+                  <TextBlock Classes="label" Text="{x:Static app:Strings.ColorDetail}" />
+                  <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Static app:Strings.ColorDetailName}"
+                            ToolTip.Tip="{x:Static app:Strings.ColorDetailTip}" IsEnabled="{Binding ImageLossy}"
+                            ItemsSource="{Binding ColorDetails}" SelectedItem="{Binding SelectedColorDetail}" DisplayMemberBinding="{Binding Label, x:DataType=vm:ColorDetailChoice}" />
+                  <TextBlock x:Name="JpegLabel" Classes="label" Text="{x:Static app:Strings.JpegEncoding}" />
+                  <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #JpegLabel}"
+                            ToolTip.Tip="{x:Static app:Strings.JpegEncodingTip}"
+                            ItemsSource="{Binding JpegEncodings}" SelectedItem="{Binding SelectedJpegEncoding}" DisplayMemberBinding="{Binding Label, x:DataType=vm:JpegEncodingChoice}" />
+                  <TextBlock Classes="label" Text="{x:Static app:Strings.MaxColors}" />
+                  <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Static app:Strings.MaxColorsName}"
+                            ToolTip.Tip="{x:Static app:Strings.MaxColorsTip}" IsEnabled="{Binding ImageLossy}"
+                            ItemsSource="{Binding MaxColorsChoices}" SelectedItem="{Binding SelectedMaxColors}" DisplayMemberBinding="{Binding Label, x:DataType=vm:MaxColorsChoice}" />
+                  <CheckBox Content="{x:Static app:Strings.Dithering}" ToolTip.Tip="{x:Static app:Strings.DitheringTip}"
+                            IsEnabled="{Binding ImageLossy}" IsChecked="{Binding Dithering}" />
+                  <CheckBox Content="{x:Static app:Strings.Zopfli}" ToolTip.Tip="{x:Static app:Strings.ZopfliTip}"
+                            IsChecked="{Binding Zopfli}" />
+                </StackPanel>
+              </Expander>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="section" Text="{x:Static app:Strings.Pdf}" />
+              <ToggleSwitch Content="{x:Static app:Strings.PdfImages}"
+                            OffContent="{x:Static app:Strings.Lossless}" OnContent="{x:Static app:Strings.Lossy}"
+                            IsChecked="{Binding PdfLossy}" />
+              <TextBlock Classes="label" Text="{x:Static app:Strings.PdfQuality}" />
+              <Slider Minimum="1" Maximum="100" SmallChange="1" LargeChange="10"
+                      AutomationProperties.Name="{x:Static app:Strings.PdfQualityName}"
+                      IsEnabled="{Binding PdfLossy}" Value="{Binding PdfQuality}" />
+              <TextBlock x:Name="PdfResolutionLabel" Classes="label" Text="{x:Static app:Strings.PdfResolution}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #PdfResolutionLabel}"
+                        IsEnabled="{Binding PdfLossy}"
+                        ItemsSource="{Binding PdfResolutions}" SelectedItem="{Binding SelectedPdfResolution}" DisplayMemberBinding="{Binding Label, x:DataType=vm:PdfResolutionChoice}" />
+              <TextBlock Classes="note" Text="{x:Static app:Strings.PdfNote}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Video: ffmpeg only (the Windows encoder doesn't exist here). -->
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="section" Text="{x:Static app:Strings.Video}" />
+              <TextBlock Classes="label" Text="{x:Static app:Strings.Quality}" />
+              <Slider Minimum="1" Maximum="100" SmallChange="1" LargeChange="10"
+                      AutomationProperties.Name="{x:Static app:Strings.VideoQualityName}" Value="{Binding VideoQuality}" />
+              <TextBlock Classes="label" Text="{x:Static app:Strings.VideoResolution}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Static app:Strings.VideoResolutionName}"
+                        ItemsSource="{Binding VideoResolutions}" SelectedItem="{Binding SelectedVideoResolution}" DisplayMemberBinding="{Binding Label, x:DataType=vm:VideoResolutionChoice}" />
+              <TextBlock x:Name="CodecLabel" Classes="label" Text="{x:Static app:Strings.Codec}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #CodecLabel}"
+                        ItemsSource="{Binding VideoCodecs}" SelectedItem="{Binding SelectedVideoCodec}" DisplayMemberBinding="{Binding Label, x:DataType=vm:VideoCodecChoice}" />
+              <TextBlock Classes="note" Text="{x:Static app:Strings.VideoNote}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="section" Text="{x:Static app:Strings.Audio}" />
+              <ToggleSwitch Content="{x:Static app:Strings.Compression}" AutomationProperties.Name="{x:Static app:Strings.AudioCompressionName}"
+                            OffContent="{x:Static app:Strings.Lossless}" OnContent="{x:Static app:Strings.Lossy}"
+                            IsChecked="{Binding AudioLossy}" />
+              <TextBlock Classes="label" Text="{x:Static app:Strings.Quality}" />
+              <Slider Minimum="1" Maximum="100" SmallChange="1" LargeChange="10"
+                      AutomationProperties.Name="{x:Static app:Strings.AudioQualityName}"
+                      IsEnabled="{Binding AudioLossy}" Value="{Binding AudioQuality}" />
+              <TextBlock x:Name="AudioContentLabel" Classes="label" Text="{x:Static app:Strings.AudioContent}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #AudioContentLabel}"
+                        ToolTip.Tip="{x:Static app:Strings.AudioContentTip}" IsEnabled="{Binding AudioLossy}"
+                        ItemsSource="{Binding AudioContents}" SelectedItem="{Binding SelectedAudioContent}" DisplayMemberBinding="{Binding Label, x:DataType=vm:AudioContentChoice}" />
+              <TextBlock Classes="label" Text="{x:Static app:Strings.OutputFormat}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="{x:Static app:Strings.AudioFormatName}"
+                        IsEnabled="{Binding AudioLossy}"
+                        ItemsSource="{Binding AudioFormats}" SelectedItem="{Binding SelectedAudioFormat}" DisplayMemberBinding="{Binding Label, x:DataType=vm:AudioFormatChoice}" />
+              <TextBlock Classes="note" Text="{x:Static app:Strings.AudioNote}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="section" Text="{x:Static app:Strings.AllFiles}" />
+              <CheckBox Content="{x:Static app:Strings.KeepOriginals}" IsChecked="{Binding KeepOriginal}" />
+              <TextBlock x:Name="SaveResultsLabel" Classes="label" Text="{x:Static app:Strings.SaveResults}" />
+              <StackPanel Spacing="4" IsEnabled="{Binding KeepOriginal}">
+                <RadioButton GroupName="OutputLocation" Content="{x:Static app:Strings.NextToOriginals}"
+                             IsChecked="{Binding OutputLocationIndex, Converter={x:Static local:Converters.IndexIs}, ConverterParameter=0}" />
+                <RadioButton GroupName="OutputLocation" Content="{x:Static app:Strings.InCompressedFolder}"
+                             IsChecked="{Binding OutputLocationIndex, Converter={x:Static local:Converters.IndexIs}, ConverterParameter=1}" />
+                <CheckBox Margin="28,0,0,0" IsChecked="{Binding CopyAlreadyOptimal}" IsVisible="{Binding SavesInCompressedFolder}">
+                  <TextBlock Text="{x:Static app:Strings.CopyAlreadyOptimal}" TextWrapping="Wrap" />
+                </CheckBox>
+              </StackPanel>
+              <CheckBox Content="{x:Static app:Strings.AskOutputLocation}" IsChecked="{Binding AskOutputLocation}"
+                        IsEnabled="{Binding KeepOriginal}" />
+              <TextBlock Classes="note" Text="{x:Static app:Strings.KeepOriginalsNote}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card">
+            <StackPanel Spacing="12">
+              <TextBlock x:Name="LanguageLabel" Classes="section" Text="{x:Static app:Strings.Language}" />
+              <ComboBox HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #LanguageLabel}"
+                        ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" DisplayMemberBinding="{Binding Label, x:DataType=vm:LanguageChoice}" />
+            </StackPanel>
+          </Border>
+
+          <!-- About: author, license, and the open source projects the app relies on -->
+          <Border Classes="card">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="section" Text="{x:Static app:Strings.About}" />
+              <TextBlock Text="{x:Static app:Strings.AppNameAndVersion}" FontWeight="SemiBold" />
+              <CheckBox Content="{x:Static app:Strings.CheckForUpdates}" Margin="0,4,0,0" IsChecked="{Binding Updates.CheckAtStartup}" />
+              <Button Content="{x:Static app:Strings.CheckNow}" Command="{Binding Updates.CheckNowCommand}" />
+              <TextBlock Text="{Binding Updates.Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+              <TextBlock Classes="note" Margin="0,0,0,8" Text="{x:Static app:Strings.UpdatesNote}" />
+              <HyperlinkButton NavigateUri="https://geoffreycrofte.com/project/smash-it" Padding="0">
+                <TextBlock TextWrapping="Wrap"><Run Text="{x:Static app:Strings.CreditPrefix}" /><Run Text="Crofte Studio (Geoffrey Crofte)" /></TextBlock>
+              </HyperlinkButton>
+              <HyperlinkButton NavigateUri="https://github.com/geoffreycrofte/smash-it" Padding="0">
+                <TextBlock TextWrapping="Wrap"><Run Text="{x:Static app:Strings.FreeSoftware}" /><Run Text="{x:Static app:Strings.SourceCode}" /></TextBlock>
+              </HyperlinkButton>
+              <TextBlock Classes="section" Margin="0,8,0,0" Text="{x:Static app:Strings.OpenSourceProjects}" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/oxipng/oxipng" Content="oxipng · MIT" />
+              <HyperlinkButton Padding="0" NavigateUri="https://pngquant.org" Content="pngquant · GPL-3.0" />
+              <HyperlinkButton Padding="0" NavigateUri="https://www.lcdf.org/gifsicle/" Content="gifsicle · GPL-2.0" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/noahbald/oxvg" Content="oxvg · MIT" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/libjpeg-turbo/libjpeg-turbo" Content="libjpeg-turbo · IJG, BSD, zlib" />
+              <HyperlinkButton Padding="0" NavigateUri="https://chromium.googlesource.com/webm/libwebp" Content="libwebp · BSD-3-Clause" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/AOMediaCodec/libavif" Content="libavif · BSD-2-Clause" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/qpdf/qpdf" Content="qpdf · Apache-2.0" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/libvips/libvips" Content="libvips · LGPL" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/AvaloniaUI/Avalonia" Content="Avalonia · MIT" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/dotnet/runtime" Content=".NET · MIT" />
+              <HyperlinkButton Padding="0" NavigateUri="https://github.com/CommunityToolkit/dotnet" Content="CommunityToolkit.Mvvm · MIT" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Footer: summary, then the preset, settings and the list's actions. -->
+    <Grid Grid.Row="1" Margin="16,12" ColumnDefinitions="*,Auto,Auto">
+      <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding HasFiles}">
+        <Button Content="■" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}" Margin="0,0,10,0"
+                ToolTip.Tip="{x:Static app:Strings.Stop}" AutomationProperties.Name="{x:Static app:Strings.Stop}" />
+        <ProgressBar Grid.Column="1" IsIndeterminate="True" MinWidth="24" Width="24" Margin="0,0,10,0"
+                     IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   AutomationProperties.LiveSetting="Polite" />
+      </Grid>
+      <HyperlinkButton NavigateUri="https://geoffreycrofte.com/project/smash-it" VerticalAlignment="Center" Padding="0"
+                       IsVisible="{Binding IsEmpty}">
+        <TextBlock Classes="secondary"><Run Text="{x:Static app:Strings.CreditPrefix}" /><Run Text="Crofte Studio" /></TextBlock>
+      </HyperlinkButton>
+
+      <!-- The preset, at hand without opening Settings. -->
+      <ComboBox Grid.Column="1" MinWidth="210" Margin="8,0" VerticalAlignment="Center"
+                ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" DisplayMemberBinding="{Binding Label, x:DataType=vm:PresetChoice}"
+                AutomationProperties.Name="{x:Static app:Strings.Preset}" ToolTip.Tip="{Binding SelectedPreset.Description}" />
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <ToggleButton Content="⚙" IsChecked="{Binding IsSettingsOpen}" VerticalAlignment="Stretch"
+                      ToolTip.Tip="{x:Static app:Strings.Settings}" AutomationProperties.Name="{x:Static app:Strings.Settings}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" IsVisible="{Binding HasFiles}">
+          <Button Content="{x:Static app:Strings.Add}" Click="OnAddFilesClick" />
+          <Button Content="{x:Static app:Strings.Recompress}" Command="{Binding ReprocessCommand}"
+                  ToolTip.Tip="{x:Static app:Strings.RecompressTip}" />
+          <Button Content="✕" Command="{Binding ClearCommand}" VerticalAlignment="Stretch"
+                  ToolTip.Tip="{x:Static app:Strings.Clear}" AutomationProperties.Name="{x:Static app:Strings.Clear}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>
