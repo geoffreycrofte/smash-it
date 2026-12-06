@@ -1,0 +1,83 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using SmashIt.Core.Updates;
+using SmashIt.Presentation.ViewModels;
+
+namespace SmashIt.Desktop;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly MainViewModel _viewModel;
+    private bool _replaced;
+
+    /// <summary>For Avalonia's XAML loader and previewer only.</summary>
+    public MainWindow() : this(new MainViewModel(new AvaloniaDesktop())) { }
+
+    public MainWindow(MainViewModel viewModel)
+    {
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        InitializeComponent();
+
+        viewModel.AskWhereToSave = AskWhereToSaveAsync;
+        viewModel.Updates.ShowNotes = ShowReleaseNotesAsync;
+
+        Root.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        Root.AddHandler(DragDrop.DropEvent, OnDrop);
+
+        PreviewCache.Clean(includeCurrent: false);
+        Closed += (_, _) =>
+        {
+            // The preview copies belong to the files in the list: kept when the window is only rebuilt.
+            if (_replaced) return;
+            viewModel.FlushSettings();
+            AppSettings.Current.Save();
+            PreviewCache.Clean(includeCurrent: true);
+        };
+    }
+
+    /// <summary>Closes this window after a new one took its place (language change).</summary>
+    public void CloseForReplacement()
+    {
+        _replaced = true;
+        Close();
+    }
+
+    private static void OnDragOver(object? sender, DragEventArgs e) =>
+        e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None;
+
+    private async void OnDrop(object? sender, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetFiles() is not { } items) return;
+        await _viewModel.AddPathsAsync(LocalPaths(items));
+    }
+
+    private async void OnAddFilesClick(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.AddFiles,
+            AllowMultiple = true,
+        });
+        await _viewModel.AddPathsAsync(LocalPaths(files));
+    }
+
+    private void OnCloseBannerClick(object? sender, RoutedEventArgs e) => _viewModel.Updates.IsBannerOpen = false;
+
+    private static IEnumerable<string> LocalPaths(IEnumerable<IStorageItem> items) =>
+        items.Select(item => item.TryGetLocalPath()).OfType<string>();
+
+    /// <summary>"Where should the compressed files go?", preset to the last choice.</summary>
+    private async Task<OutputLocationAnswer?> AskWhereToSaveAsync(IReadOnlyList<string> files)
+    {
+        Activate();
+        var dialog = new WhereToSaveDialog(files.Count, _viewModel.OutputLocationIndex == 1, _viewModel.CopyAlreadyOptimal);
+        return await dialog.ShowDialog<OutputLocationAnswer?>(this);
+    }
+
+    /// <summary>The notes of one or more releases, newest first.</summary>
+    private async Task ShowReleaseNotesAsync(string title, IReadOnlyList<ReleaseInfo> releases) =>
+        await new ReleaseNotesDialog(title, releases).ShowDialog(this);
+}
