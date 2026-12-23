@@ -55,6 +55,30 @@ public class ImageCodecTests
     }
 
     [Fact]
+    public async Task Previews_are_upright_and_at_full_size()
+    {
+        using var dir = new TempDirectory();
+        var png = dir.File("preview.png");
+
+        await File.WriteAllBytesAsync(png, await ImagePreview.ReadPngAsync(await RotatedJpegAsync(dir), Ct), Ct);
+
+        Assert.Equal((20u, 40u), await Codec.ReadSizeAsync(png, Ct));
+    }
+
+    [Theory]
+    [InlineData(10, 10u, 20u)]
+    [InlineData(80, 20u, 40u)] // already smaller: never enlarged
+    public async Task Thumbnails_are_upright_and_never_enlarged(int shortSide, uint width, uint height)
+    {
+        using var dir = new TempDirectory();
+        var png = dir.File("thumbnail.png");
+
+        await File.WriteAllBytesAsync(png, await ImagePreview.ReadThumbnailPngAsync(await RotatedJpegAsync(dir), shortSide, Ct), Ct);
+
+        Assert.Equal((width, height), await Codec.ReadSizeAsync(png, Ct));
+    }
+
+    [Fact]
     public async Task Scaling_applies_to_the_stored_image_then_it_is_rotated()
     {
         using var dir = new TempDirectory();

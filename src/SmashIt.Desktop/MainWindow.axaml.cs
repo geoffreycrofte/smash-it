@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using SmashIt.Core.Updates;
 using SmashIt.Presentation.ViewModels;
 
@@ -26,6 +28,8 @@ public sealed partial class MainWindow : Window
 
         Root.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         Root.AddHandler(DragDrop.DropEvent, OnDrop);
+        // Before the list, which keeps Enter for its selection.
+        FileList.AddHandler(KeyDownEvent, OnFileListKeyDown, RoutingStrategies.Tunnel);
 
         PreviewCache.Clean(includeCurrent: false);
         Closed += (_, _) =>
@@ -62,6 +66,25 @@ public sealed partial class MainWindow : Window
             AllowMultiple = true,
         });
         await _viewModel.AddPathsAsync(LocalPaths(files));
+    }
+
+    private void OnPreviewClick(object? sender, RoutedEventArgs e) => OpenPreview(sender);
+
+    private void OnFileDoubleTapped(object? sender, TappedEventArgs e) => OpenPreview(e.Source);
+
+    /// <summary>Enter on a row opens its before/after view, like a double-click.</summary>
+    private void OnFileListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && OpenPreview(e.Source)) e.Handled = true;
+    }
+
+    /// <summary>Opens the before/after view of the row <paramref name="source"/> is in, if it has one.</summary>
+    private static bool OpenPreview(object? source)
+    {
+        var row = (source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        if (row?.DataContext is not FileItem { CanPreview: true } item) return false;
+        new PreviewWindow(item, item.PreviewOriginalPath!, item.Result!.OutputPath!).Show();
+        return true;
     }
 
     private void OnCloseBannerClick(object? sender, RoutedEventArgs e) => _viewModel.Updates.IsBannerOpen = false;

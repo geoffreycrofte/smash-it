@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -19,6 +20,8 @@ public sealed class App : Application
             _viewModel = new MainViewModel(new AvaloniaDesktop());
             var window = new MainWindow(_viewModel);
             desktop.MainWindow = window;
+            // The before/after windows close with the main one, which owns their temporary files.
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             _viewModel.LanguageChanged += () => RebuildMainWindow(desktop);
             _viewModel.Updates.ExitRequested += () => desktop.Shutdown();
 
