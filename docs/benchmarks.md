@@ -296,7 +296,8 @@ smashit --folder --lossy -q 80 --max-size 2560 large/*    # large JPEGs scaled d
 **Question:** do macOS and Linux give the same files as Windows, with the same settings?
 
 **Files and commands:** those of "libvips and WIC" above. The inputs' hash is the same on every runner
-(`AC6E6B33…7B7BCC`, one SHA-256 over the 27 files' hashes).
+(`AC6E6B33…0B7BCC`, one SHA-256 over the 27 files' hashes). The script downloads them, unchanged, from this
+repository's `tools-benchmark-images-1` release: their own sites sometimes refuse CI runners.
 
 **Machines:** GitHub's runners, not the development machine: `windows-latest`, `ubuntu-latest` and `macos-latest`
 (Apple Silicon). Windows measures both of its builds: WIC (the Windows app and command line) and libvips (as on macOS

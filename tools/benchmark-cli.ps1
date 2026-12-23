@@ -3,7 +3,7 @@
     Measures the Smash It command line on the image cases of docs/benchmarks.md ("libvips and WIC", "Every system").
 
 .DESCRIPTION
-    Downloads the test files once (the Kodak set and three large Picsum photos), then runs each case three times on a
+    Downloads the test files once (the Kodak set and three large Picsum photos, checked by SHA-256), then runs each case three times on a
     fresh copy of them: output sizes are added up, the time is the median of the three runs and includes starting the
     program. Appends one Markdown table row per case to -Output, and prints the inputs' SHA-256 so runs on different
     systems can be checked to use the same files.
@@ -26,13 +26,18 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Cli = (Resolve-Path $Cli).Path
 
+# The test files, mirrored in one archive of this repository's releases (tools-benchmark-images-1): the sites they come
+# from (r0k.us, picsum.photos) sometimes answer CI runners with an anti-bot page instead of the image.
+$imagesUrl = 'https://github.com/geoffreycrofte/smash-it/releases/download/tools-benchmark-images-1/benchmark-images.zip'
+$imagesSha256 = 'c47edaeaccc731c67989b50cba2158a574034fa669285fba404ac0340e99ca2f'
+
 $sources = Join-Path $Work 'sources'
 $kodak = Join-Path $sources 'kodak'
 $large = Join-Path $sources 'large'
-New-Item -ItemType Directory -Force $kodak, $large | Out-Null
+$archive = Join-Path $Work 'benchmark-images.zip'
+New-Item -ItemType Directory -Force $Work | Out-Null
 
 function Save-Url([string] $Url, [string] $Path) {
-    if (Test-Path $Path) { return }
     for ($attempt = 1; ; $attempt++) {
         try { Invoke-WebRequest $Url -OutFile $Path -UseBasicParsing -TimeoutSec 120; return }
         catch {
@@ -42,13 +47,16 @@ function Save-Url([string] $Url, [string] $Path) {
     }
 }
 
-foreach ($i in 1..24) {
-    $name = 'kodim{0:D2}.png' -f $i
-    Save-Url "http://r0k.us/graphics/kodak/kodak/$name" (Join-Path $kodak $name)
+if (-not (Test-Path $archive) -or (Get-FileHash $archive -Algorithm SHA256).Hash -ne $imagesSha256) {
+    Save-Url $imagesUrl $archive
+    $hash = (Get-FileHash $archive -Algorithm SHA256).Hash
+    if ($hash -ne $imagesSha256) {
+        Remove-Item $archive -Force
+        throw "Empreinte SHA-256 inattendue pour les images de test : $hash"
+    }
 }
-foreach ($id in 1015, 1043, 1050) {
-    Save-Url "https://picsum.photos/id/$id/5000/3333.jpg" (Join-Path $large "$id.jpg")
-}
+if (Test-Path $sources) { Remove-Item $sources -Recurse -Force }
+Expand-Archive $archive -DestinationPath $sources
 
 # The same inputs everywhere: one hash over every file's hash, in name order.
 $inputs = Get-ChildItem $kodak, $large -File | Sort-Object Name
