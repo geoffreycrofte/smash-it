@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The macOS and Linux app (phase 2 of docs/cross-platform-plan.md): Avalonia windows on the view-models of
+       SmashIt.Presentation, which the Windows app (SmashIt.App, WinUI) shares. It also builds and runs on Windows,
+       for development; Windows users get SmashIt.App. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(SmashItPortableTargetFramework)</TargetFramework>
+    <RootNamespace>SmashIt.Desktop</RootNamespace>
+    <!-- "SmashIt.Desktop", not "SmashIt": the macOS bundle and the Linux launcher give it its usual name. -->
+    <AssemblyName>SmashIt.Desktop</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <SatelliteResourceLanguages>en;fr</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Avalonia (MIT). -->
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SmashIt.Core\SmashIt.Core.csproj" />
+    <ProjectReference Include="..\SmashIt.Presentation\SmashIt.Presentation.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="SmashIt.Core.Localization" />
+    <Using Include="SmashIt.Presentation" />
+    <Using Include="SmashIt.Presentation.Services" />
+  </ItemGroup>
+
+</Project>

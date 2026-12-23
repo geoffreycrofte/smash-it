@@ -1,0 +1,59 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SmashIt.Desktop.App"
+             RequestedThemeVariant="Default"
+             Name="Smash It">
+  <Application.Resources>
+    <!-- The Windows app's colors (WinUI's card and text brushes), for light and dark mode. -->
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="SmashCardBackground" Color="#B3FFFFFF" />
+          <SolidColorBrush x:Key="SmashCardStroke" Color="#0F000000" />
+          <SolidColorBrush x:Key="SmashTextSecondary" Color="#9E000000" />
+          <SolidColorBrush x:Key="SmashSubtleFill" Color="#09000000" />
+          <SolidColorBrush x:Key="SmashAccentText" Color="#003E92" />
+          <SolidColorBrush x:Key="SmashWindowBackground" Color="#F3F3F3" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="SmashCardBackground" Color="#0DFFFFFF" />
+          <SolidColorBrush x:Key="SmashCardStroke" Color="#19000000" />
+          <SolidColorBrush x:Key="SmashTextSecondary" Color="#C5FFFFFF" />
+          <SolidColorBrush x:Key="SmashSubtleFill" Color="#0FFFFFFF" />
+          <SolidColorBrush x:Key="SmashAccentText" Color="#99EBFF" />
+          <SolidColorBrush x:Key="SmashWindowBackground" Color="#202020" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <!-- One card per kind of file in the settings, as in the Windows app. -->
+    <Style Selector="Border.card">
+      <Setter Property="Padding" Value="16" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource SmashCardBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SmashCardStroke}" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Margin" Value="0,0,0,-6" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource SmashTextSecondary}" />
+    </Style>
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{DynamicResource SmashWindowBackground}" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{DynamicResource SmashTextSecondary}" />
+    </Style>
+  </Application.Styles>
+</Application>
