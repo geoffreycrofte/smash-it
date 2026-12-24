@@ -79,6 +79,29 @@ public class ImageCodecTests
     }
 
     [Fact]
+    public async Task Thumbnails_of_very_long_images_stay_small()
+    {
+        using var dir = new TempDirectory();
+        var strip = await TestImages.WriteAsync(dir.File("strip.png"), MediaFormat.Png, 2000, 4);
+        var png = dir.File("thumbnail.png");
+
+        await File.WriteAllBytesAsync(png, await ImagePreview.ReadThumbnailPngAsync(strip, 10, Ct), Ct);
+
+        Assert.Equal((80u, 1u), await Codec.ReadSizeAsync(png, Ct)); // the long side: 8 times the short side asked for
+    }
+
+    [Fact]
+    public async Task Previews_go_by_the_content_not_the_extension()
+    {
+        using var dir = new TempDirectory();
+        var path = dir.File("image.png");
+        await File.WriteAllTextAsync(path, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>", Ct);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => ImagePreview.ReadPngAsync(path, Ct));
+        await Assert.ThrowsAsync<InvalidDataException>(() => ImagePreview.ReadThumbnailPngAsync(path, 10, Ct));
+    }
+
+    [Fact]
     public async Task Scaling_applies_to_the_stored_image_then_it_is_rotated()
     {
         using var dir = new TempDirectory();

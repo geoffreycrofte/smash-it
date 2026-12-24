@@ -15,6 +15,9 @@ internal sealed class VipsImageCodec : IImageCodec
         MediaFormat.Jpeg, MediaFormat.Png, MediaFormat.Gif, MediaFormat.WebP, MediaFormat.Avif, MediaFormat.Tiff,
     ];
 
+    /// <summary>Keeps libvips from ever picking a loader that isn't hardened for files of unknown origin.</summary>
+    static VipsImageCodec() => NetVips.NetVips.BlockUntrusted = true;
+
     private readonly string? _ffmpeg = ExternalTool.Find("ffmpeg");
 
     public bool CanRead(MediaFormat format) => Readable.Contains(format) || (format == MediaFormat.Heif && _ffmpeg is not null);
