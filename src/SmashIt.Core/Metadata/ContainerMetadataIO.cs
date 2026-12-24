@@ -68,7 +68,7 @@ public static class ContainerMetadataIO
         {
             var type = Encoding.ASCII.GetString(file, pos, 4);
             var size = (int)BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(pos + 4));
-            if (size < 0 || pos + 8 + size > file.Length) break;
+            if (size < 0 || size > file.Length - pos - 8) break;
             var data = file.AsSpan(pos + 8, size).ToArray();
             switch (type)
             {
@@ -95,7 +95,7 @@ public static class ContainerMetadataIO
         {
             var type = Encoding.ASCII.GetString(file, pos, 4);
             var size = (int)BinaryPrimitives.ReadUInt32LittleEndian(file.AsSpan(pos + 4));
-            if (size < 0 || pos + 8 + size > file.Length) throw new InvalidDataException("Truncated WebP chunk.");
+            if (size < 0 || size > file.Length - pos - 8) throw new InvalidDataException("Truncated WebP chunk.");
             if (type is not ("EXIF" or "XMP ")) chunks.Add((type, file.AsSpan(pos + 8, size).ToArray()));
             pos += 8 + size + (size & 1);
         }
@@ -204,7 +204,8 @@ public static class ContainerMetadataIO
             {
                 long start = method == 1 ? idat.Start + offset : offset;
                 var end = method == 1 ? idat.End : file.Length;
-                if (method > 1 || idat.Type is null && method == 1 || start < 0 || start + length > end) return null;
+                if (method > 1 || idat.Type is null && method == 1 || start < 0 || start > end || length < 0 || length > end - start) return null;
+                if (length > file.Length - data.Count) return null; // the same bytes, listed over and over
                 data.AddRange(file.AsSpan((int)start, (int)length).ToArray());
             }
             return [.. data];
@@ -250,7 +251,7 @@ public static class ContainerMetadataIO
             {
                 size = end - pos;
             }
-            if (size < header || pos + size > end) yield break;
+            if (size < header || size > end - pos) yield break; // compared this way, a 64-bit size can't overflow
             yield return new Box(type, pos + header, (int)(pos + size));
             pos += (int)size;
         }
@@ -282,6 +283,8 @@ public static class ContainerMetadataIO
             var baseOffset = ReadSized(file, ref p, baseOffsetSize);
             int extentCount = BinaryPrimitives.ReadUInt16BigEndian(file.AsSpan(p));
             p += 2;
+            // Extents that take no room in the file could be declared by the million.
+            if (extentCount > 1 && offsetSize + lengthSize == 0) throw new InvalidDataException("Empty extents in iloc.");
             var extents = new List<(int, long, long)>();
             for (var e = 0; e < extentCount; e++)
             {
