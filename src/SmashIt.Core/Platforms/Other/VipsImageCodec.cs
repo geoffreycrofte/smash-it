@@ -1,5 +1,7 @@
+using System.Globalization;
 using NetVips;
 using SmashIt.Core.Formats;
+using SmashIt.Core.Metadata;
 using SmashIt.Core.Tools;
 
 namespace SmashIt.Core.Imaging;
@@ -14,6 +16,9 @@ internal sealed class VipsImageCodec : IImageCodec
     [
         MediaFormat.Jpeg, MediaFormat.Png, MediaFormat.Gif, MediaFormat.WebP, MediaFormat.Avif, MediaFormat.Tiff,
     ];
+
+    /// <summary>No HEIC beyond this (the largest phone photos): it is decoded whole, even to read its size.</summary>
+    private const long MaxHeifPixels = 200_000_000;
 
     /// <summary>Keeps libvips from ever picking a loader that isn't hardened for files of unknown origin.</summary>
     static VipsImageCodec() => NetVips.NetVips.BlockUntrusted = true;
@@ -147,30 +152,41 @@ internal sealed class VipsImageCodec : IImageCodec
 
         if (_ffmpeg is null)
             throw new ExternalToolException(L10n.T("ffmpeg is needed to read HEIC images.", "ffmpeg est nécessaire pour lire les images HEIC."));
-        var png = Path.Combine(Path.GetTempPath(), $"smashit-{Guid.NewGuid():N}.png");
+        // Checked before decoding: a tiny file can declare a huge image. ffmpeg then holds the decoded frames (and the
+        // PNG) to the same limit, whatever the file declares.
+        if (ContainerMetadataIO.LargestHeifImage(await File.ReadAllBytesAsync(path, cancellationToken)) > (ulong)MaxHeifPixels)
+            throw new ExternalToolException(L10n.T("This HEIC image is too large.", "Cette image HEIC est trop grande."));
+        var maxPixels = MaxHeifPixels.ToString(CultureInfo.InvariantCulture);
+
+        // In a folder only this user can open: on Linux, the temporary folder is shared by every account.
+        var folder = Directory.CreateTempSubdirectory("smashit-");
         try
         {
             // The primary image, oriented (HEIF stores rotation and mirroring apart from the pixels).
+            var png = Path.Combine(folder.FullName, "decoded.png");
             await ExternalTool.RunAsync(
                 _ffmpeg,
-                ["-hide_banner", "-v", "error", "-i", path, "-map", "0:v:0", "-frames:v", "1", "-c:v", "png", "-f", "image2", "-y", png],
+                [
+                    "-hide_banner", "-v", "error", "-max_pixels", maxPixels, "-i", path, "-map", "0:v:0", "-frames:v", "1",
+                    "-c:v", "png", "-max_pixels", maxPixels, "-f", "image2", "-y", png,
+                ],
                 cancellationToken);
-            return new Decoded(Image.NewFromFile(png, memory: true), png);
+            return new Decoded(Image.NewFromFile(png, memory: true), folder);
         }
         catch
         {
-            File.Delete(png);
+            folder.Delete(recursive: true);
             throw;
         }
     }
 
-    /// <summary>A decoded image, and the temporary file it came from (removed with it).</summary>
-    internal sealed record Decoded(Image Image, string? TemporaryFile) : IDisposable
+    /// <summary>A decoded image, and the temporary folder it came from (removed with it).</summary>
+    internal sealed record Decoded(Image Image, DirectoryInfo? TemporaryFolder) : IDisposable
     {
         public void Dispose()
         {
             Image.Dispose();
-            if (TemporaryFile is not null) File.Delete(TemporaryFile);
+            TemporaryFolder?.Delete(recursive: true);
         }
     }
 }

@@ -109,6 +109,23 @@ public class ContainerMetadataTests
     }
 
     [Fact]
+    public async Task The_size_a_heif_file_declares_is_read_without_decoding()
+    {
+        using var dir = new TempDirectory();
+        var file = await File.ReadAllBytesAsync(await AvifWithMetadataAsync(dir), Ct);
+
+        Assert.Equal(160ul * 120, ContainerMetadataIO.LargestHeifImage(file));
+
+        // The same small file, declaring 4,294,967,295 × 4,294,967,295 pixels.
+        var ispe = file.AsSpan().IndexOf("ispe"u8);
+        file.AsSpan(ispe + 8, 8).Fill(0xFF);
+        Assert.Equal((ulong)uint.MaxValue * uint.MaxValue, ContainerMetadataIO.LargestHeifImage(file));
+
+        Assert.Equal(0ul, ContainerMetadataIO.LargestHeifImage("not an image at all"u8.ToArray()));
+        Assert.Equal(0ul, ContainerMetadataIO.LargestHeifImage(file[..(ispe + 6)])); // truncated
+    }
+
+    [Fact]
     public async Task Reads_exif_and_xmp_from_a_webp()
     {
         using var dir = new TempDirectory();

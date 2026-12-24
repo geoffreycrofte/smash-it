@@ -27,6 +27,25 @@ public static class ContainerMetadataIO
         }
     }
 
+    /// <summary>
+    /// The pixel count of the largest image a HEIF file declares (its "ispe" properties: the picture, its tiles, its
+    /// thumbnail), without decoding anything; 0 when it declares none.
+    /// </summary>
+    internal static ulong LargestHeifImage(byte[] file)
+    {
+        var largest = 0UL;
+        foreach (var meta in Boxes(file, 0, file.Length).Where(b => b.Type == "meta"))
+        foreach (var iprp in Boxes(file, meta.Start + 4, meta.End).Where(b => b.Type == "iprp"))
+        foreach (var ipco in Boxes(file, iprp.Start, iprp.End).Where(b => b.Type == "ipco"))
+        foreach (var ispe in Boxes(file, ipco.Start, ipco.End).Where(b => b.Type == "ispe" && b.End - b.Start >= 12))
+        {
+            var width = BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(ispe.Start + 4)); // after version and flags
+            var height = BinaryPrimitives.ReadUInt32BigEndian(file.AsSpan(ispe.Start + 8));
+            largest = Math.Max(largest, (ulong)width * height);
+        }
+        return largest;
+    }
+
     /// <summary>EXIF as a TIFF structure: some writers prefix it with "Exif\0\0", or with a 4-byte offset (HEIF).</summary>
     private static byte[]? TiffOnly(byte[]? exif)
     {
