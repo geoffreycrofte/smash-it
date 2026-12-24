@@ -108,3 +108,20 @@ jobs:
             artifacts/SHA256SUMS-app-*.txt
           retention-days: 7
           if-no-files-found: error
+
+      # Opens that package on the runner's desktop, compresses images and shows the before/after view.
+      - name: Install a virtual screen
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends xvfb openbox xdotool imagemagick
+
+      - name: Launch the app
+        timeout-minutes: 6
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a -s "-screen 0 1280x900x24"' || '' }} bash tools/launch-test-desktop.sh
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: launch-test-${{ runner.os == 'macOS' && 'macos-arm64' || 'linux-x64' }}
+          path: artifacts/launch-test/
+          retention-days: 7
+          if-no-files-found: ignore
