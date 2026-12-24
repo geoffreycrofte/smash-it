@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:SmashIt.Presentation"
+        xmlns:controls="using:SmashIt.Desktop.Controls"
+        x:Class="SmashIt.Desktop.PreviewWindow"
+        Icon="/Assets/SmashIt-titlebar.png"
+        Width="1100" Height="780" MinWidth="480" MinHeight="360"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Styles>
+    <!-- Always over a picture: black and white, whatever the theme. -->
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="#B3000000" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="controls|SplitHandle">
+      <Setter Property="Width" Value="40" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="Ring" CornerRadius="20" Background="White" BorderBrush="#66000000" BorderThickness="1">
+            <Path Data="M 6,1 L 1,6 L 6,11 M 12,1 L 17,6 L 12,11" Stroke="Black" StrokeThickness="1.5"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="controls|SplitHandle:focus-visible /template/ Border#Ring">
+      <Setter Property="BorderBrush" Value="#005FB8" />
+      <Setter Property="BorderThickness" Value="4" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,*" Margin="16">
+    <!-- Summary -->
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock x:Name="FileNameText" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="SizesText" Classes="secondary" />
+      </StackPanel>
+      <TextBlock Grid.Column="1" Classes="secondary" VerticalAlignment="Bottom" TextWrapping="Wrap" MaxWidth="460"
+                 Text="{x:Static app:Strings.PreviewHint}" />
+      <!-- Fit to the window, or one image pixel per screen pixel. -->
+      <ToggleButton x:Name="ActualSizeButton" Grid.Column="2" VerticalAlignment="Bottom" IsEnabled="False"
+                    Content="{x:Static app:Strings.ActualSize}" IsCheckedChanged="OnActualSizeToggled"
+                    AutomationProperties.Name="{x:Static app:Strings.ActualSizeName}"
+                    ToolTip.Tip="{x:Static app:Strings.ActualSizeTip}" />
+    </Grid>
+
+    <!-- Comparison stage: both images share the same box, so they line up pixel for pixel. -->
+    <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True">
+      <Grid x:Name="Stage" Background="Transparent">
+        <ScrollViewer x:Name="Scroller" Focusable="False"
+                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+          <Grid x:Name="ImageHost" Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                RenderOptions.BitmapInterpolationMode="HighQuality">
+            <Image x:Name="AfterImage" Stretch="Fill" AutomationProperties.Name="{x:Static app:Strings.AfterImageName}" />
+            <Image x:Name="BeforeImage" Stretch="Fill" AutomationProperties.Name="{x:Static app:Strings.BeforeImageName}" />
+          </Grid>
+        </ScrollViewer>
+
+        <Canvas x:Name="Overlay" IsVisible="False">
+          <Border x:Name="SplitLine" Width="4" Background="White" BorderBrush="#66000000" BorderThickness="1,0" IsHitTestVisible="False" />
+          <Border x:Name="BeforeBadge" Classes="badge"><TextBlock x:Name="BeforeBadgeText" /></Border>
+          <Border x:Name="AfterBadge" Classes="badge"><TextBlock x:Name="AfterBadgeText" /></Border>
+          <!-- Not hit-testable: the stage handles the mouse, the handle takes the keyboard. -->
+          <controls:SplitHandle x:Name="Handle" IsHitTestVisible="False" ValueChanged="OnSplitChanged"
+                                AutomationProperties.Name="{x:Static app:Strings.Divider}"
+                                AutomationProperties.HelpText="{x:Static app:Strings.DividerTip}" />
+        </Canvas>
+
+        <StackPanel x:Name="LoadingPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+          <ProgressBar x:Name="LoadingBar" IsIndeterminate="True" Width="160" />
+          <TextBlock x:Name="StatusText" Text="{x:Static app:Strings.Loading}" TextWrapping="Wrap" MaxWidth="480"
+                     TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

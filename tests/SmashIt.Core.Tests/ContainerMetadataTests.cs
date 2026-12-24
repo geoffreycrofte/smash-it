@@ -109,6 +109,60 @@ public class ContainerMetadataTests
     }
 
     [Fact]
+    public async Task The_size_a_heif_file_declares_is_read_without_decoding()
+    {
+        using var dir = new TempDirectory();
+        var file = await File.ReadAllBytesAsync(await AvifWithMetadataAsync(dir), Ct);
+
+        Assert.Equal(160ul * 120, ContainerMetadataIO.LargestHeifImage(file));
+
+        // The same small file, declaring 4,294,967,295 × 4,294,967,295 pixels.
+        var ispe = file.AsSpan().IndexOf("ispe"u8);
+        file.AsSpan(ispe + 8, 8).Fill(0xFF);
+        Assert.Equal((ulong)uint.MaxValue * uint.MaxValue, ContainerMetadataIO.LargestHeifImage(file));
+
+        Assert.Equal(0ul, ContainerMetadataIO.LargestHeifImage("not an image at all"u8.ToArray()));
+        Assert.Equal(0ul, ContainerMetadataIO.LargestHeifImage(file[..(ispe + 6)])); // truncated
+    }
+
+    [Fact]
+    public async Task A_box_of_an_absurd_size_ends_the_reading()
+    {
+        // A 64-bit size of 2^63 - 24, after 24 bytes: added to the position it overflows, and cast to 32 bits it is -24.
+        byte[] file = [0, 0, 0, 24, .. "ftypheic"u8, .. new byte[12], 0, 0, 0, 1, .. "free"u8, 0x7F, .. Enumerable.Repeat((byte)0xFF, 6), 0xE8];
+
+        var reading = Task.Run(() => (ContainerMetadataIO.LargestHeifImage(file), ContainerMetadataIO.Read(file, MediaFormat.Heif)), Ct);
+
+        Assert.Equal((0ul, null), await reading.WaitAsync(TimeSpan.FromSeconds(10), Ct));
+    }
+
+    [Theory]
+    [InlineData(0x00, 2)]   // extents without offset nor length: they take no room, so any number fits
+    [InlineData(0x44, 200)] // the whole file, 200 times
+    public void Metadata_never_outgrows_the_file(byte sizes, ushort extents)
+    {
+        static byte[] Box(string type, params byte[] content)
+        {
+            var box = new byte[8 + content.Length];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(box, box.Length);
+            System.Text.Encoding.ASCII.GetBytes(type).CopyTo(box, 4);
+            content.CopyTo(box, 8);
+            return box;
+        }
+        byte[] File(int length)
+        {
+            byte[] extent = sizes == 0 ? [] : [0, 0, 0, 0, 0, 0, (byte)(length >> 8), (byte)length];
+            var infe = Box("infe", [2, 0, 0, 0, 0, 1, 0, 0, .. "Exif"u8, 0]);
+            var iloc = Box("iloc", [0, 0, 0, 0, sizes, 0, 0, 1, 0, 1, 0, 0, (byte)(extents >> 8), (byte)extents,
+                .. Enumerable.Repeat(extent, extents).SelectMany(e => e)]);
+            // "II*\0" near the start: EXIF is found as soon as the item is read.
+            return [.. Box("ftyp", [.. "II*\0"u8]), .. Box("meta", [0, 0, 0, 0, .. Box("iinf", [0, 0, 0, 0, 0, 1, .. infe]), .. iloc])];
+        }
+
+        Assert.Null(ContainerMetadataIO.Read(File(File(0).Length), MediaFormat.Heif));
+    }
+
+    [Fact]
     public async Task Reads_exif_and_xmp_from_a_webp()
     {
         using var dir = new TempDirectory();

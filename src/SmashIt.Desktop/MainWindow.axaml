@@ -44,7 +44,7 @@
             </Grid>
 
             <ListBox x:Name="FileList" Grid.Row="1" ItemsSource="{Binding Files}" SelectionMode="Multiple"
-                     Background="Transparent" IsVisible="{Binding HasFiles}"
+                     Background="Transparent" IsVisible="{Binding HasFiles}" DoubleTapped="OnFileDoubleTapped"
                      AutomationProperties.Name="{x:Static app:Strings.FileList}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:FileItem">
@@ -72,6 +72,14 @@
                     <TextBlock Grid.Column="8" Text="{Binding FinalSizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="10" Text="{Binding GainText}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                Foreground="{DynamicResource SmashAccentText}" />
+                    <Button Grid.Column="12" Width="32" Height="32" Padding="0" Background="Transparent" Click="OnPreviewClick"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                            IsVisible="{Binding CanPreview}" ToolTip.Tip="{x:Static app:Strings.Compare}"
+                            AutomationProperties.Name="{x:Static app:Strings.Compare}">
+                      <!-- Two halves of a picture, the first one filled. -->
+                      <Path Data="M 1,2 H 8 V 14 H 1 Z M 8,2 H 15 V 14 H 8 M 1,2 H 8 V 14 H 1 Z" Width="16" Height="16"
+                            Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2" />
+                    </Button>
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
