@@ -16,8 +16,8 @@ namespace SmashIt.Desktop;
 /// </summary>
 public sealed partial class PreviewWindow : Window
 {
-    /// <summary>A badge hides when its side of the image is narrower than this.</summary>
-    private const double BadgeMinRoom = 90;
+    /// <summary>Between a badge and the edge of the image, or the divider: closer to the divider, the badge hides.</summary>
+    private const double BadgeMargin = 12;
 
     private readonly CancellationTokenSource _closed = new();
     private Bitmap? _before;
@@ -152,11 +152,12 @@ public sealed partial class PreviewWindow : Window
         Place(SplitLine, x - SplitLine.Width / 2, view.Top);
         Place(Handle, Math.Clamp(x, view.Left, view.Right) - Handle.Width / 2, view.Center.Y - Handle.Height / 2);
 
-        Place(BeforeBadge, view.Left + 12, view.Top + 12);
-        BeforeBadge.Opacity = x - view.Left > BadgeMinRoom ? 1 : 0;
+        BeforeBadge.Measure(Size.Infinity);
+        Place(BeforeBadge, view.Left + BadgeMargin, view.Top + BadgeMargin);
+        BeforeBadge.Opacity = x - view.Left >= BeforeBadge.DesiredSize.Width + 2 * BadgeMargin ? 1 : 0;
         AfterBadge.Measure(Size.Infinity);
-        Place(AfterBadge, view.Right - AfterBadge.DesiredSize.Width - 12, view.Top + 12);
-        AfterBadge.Opacity = view.Right - x > BadgeMinRoom ? 1 : 0;
+        Place(AfterBadge, view.Right - AfterBadge.DesiredSize.Width - BadgeMargin, view.Top + BadgeMargin);
+        AfterBadge.Opacity = view.Right - x >= AfterBadge.DesiredSize.Width + 2 * BadgeMargin ? 1 : 0;
     }
 
     private static void Place(Control control, double left, double top)

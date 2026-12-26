@@ -3,6 +3,7 @@
         xmlns:app="using:SmashIt.Presentation"
         xmlns:vm="using:SmashIt.Presentation.ViewModels"
         xmlns:local="using:SmashIt.Desktop"
+        xmlns:controls="using:SmashIt.Desktop.Controls"
         x:Class="SmashIt.Desktop.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="Smash It"
@@ -36,7 +37,7 @@
         <Border Grid.Row="1" Classes="card" Margin="16,0" Padding="0">
           <Grid RowDefinitions="Auto,*">
             <!-- Column headers: only above files. -->
-            <Grid Margin="16,10" ColumnDefinitions="40,12,24,12,*,12,100,12,100,12,150,12,40" IsVisible="{Binding HasFiles}">
+            <Grid Margin="16,10" ColumnDefinitions="40,12,24,12,*,12,100,12,100,12,170,12,40" IsVisible="{Binding HasFiles}">
               <TextBlock Grid.Column="4" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnFile}" />
               <TextBlock Grid.Column="6" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnSize}" HorizontalAlignment="Right" />
               <TextBlock Grid.Column="8" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnOptimized}" HorizontalAlignment="Right" />
@@ -48,22 +49,21 @@
                      AutomationProperties.Name="{x:Static app:Strings.FileList}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:FileItem">
-                  <Grid ColumnDefinitions="40,12,24,12,*,12,100,12,100,12,150,12,40" Margin="0,2"
+                  <Grid ColumnDefinitions="40,12,24,12,*,12,100,12,100,12,170,12,40" Margin="0,2"
                         Background="Transparent" ToolTip.Tip="{Binding Message}">
                     <!-- Thumbnail, or an icon for the kind of file. -->
                     <Border Width="40" Height="40" CornerRadius="4" ClipToBounds="True"
                             Background="{DynamicResource SmashSubtleFill}">
                       <Grid>
-                        <TextBlock Text="{Binding KindGlyph, Converter={x:Static local:Converters.Glyph}}" FontSize="18"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowKindGlyph}" />
+                        <controls:Icon Data="{Binding KindGlyph, Converter={x:Static local:Converters.Glyph}}" Width="20" Height="20"
+                                       IsVisible="{Binding ShowKindGlyph}" />
                         <Image Source="{Binding Thumbnail, Converter={x:Static local:Converters.Image}}" Stretch="UniformToFill"
                                IsVisible="{Binding HasThumbnail}" />
                       </Grid>
                     </Border>
                     <ProgressBar Grid.Column="2" IsIndeterminate="True" MinWidth="16" Width="16" Height="4"
                                  IsVisible="{Binding IsWorking}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding StatusGlyph, Converter={x:Static local:Converters.Glyph}}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <controls:Icon Grid.Column="2" Data="{Binding StatusGlyph, Converter={x:Static local:Converters.Glyph}}" />
                     <StackPanel Grid.Column="4" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Folder}" TextTrimming="CharacterEllipsis" FontSize="12" Classes="secondary" />
@@ -76,9 +76,7 @@
                             HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                             IsVisible="{Binding CanPreview}" ToolTip.Tip="{x:Static app:Strings.Compare}"
                             AutomationProperties.Name="{x:Static app:Strings.Compare}">
-                      <!-- Two halves of a picture, the first one filled. -->
-                      <Path Data="M 1,2 H 8 V 14 H 1 Z M 8,2 H 15 V 14 H 8 M 1,2 H 8 V 14 H 1 Z" Width="16" Height="16"
-                            Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.2" />
+                      <controls:Icon Data="{x:Static local:Icons.Compare}" />
                     </Button>
                   </Grid>
                 </DataTemplate>
@@ -88,7 +86,7 @@
             <!-- Empty state -->
             <StackPanel Grid.Row="1" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
                         IsVisible="{Binding IsEmpty}">
-              <TextBlock Text="⇣" FontSize="48" HorizontalAlignment="Center" Classes="secondary" />
+              <controls:Icon Data="{x:Static local:Icons.Drop}" Width="48" Height="48" TextElement.Foreground="{DynamicResource SmashTextSecondary}" />
               <TextBlock Text="{x:Static app:Strings.EmptyTitle}" FontSize="20" FontWeight="SemiBold"
                          TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" />
               <TextBlock Text="{x:Static app:Strings.EmptyDetails}" Classes="secondary"
@@ -289,8 +287,10 @@
     <!-- Footer: summary, then the preset, settings and the list's actions. -->
     <Grid Grid.Row="1" Margin="16,12" ColumnDefinitions="*,Auto,Auto">
       <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding HasFiles}">
-        <Button Content="■" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}" Margin="0,0,10,0"
-                ToolTip.Tip="{x:Static app:Strings.Stop}" AutomationProperties.Name="{x:Static app:Strings.Stop}" />
+        <Button Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}" Margin="0,0,10,0"
+                ToolTip.Tip="{x:Static app:Strings.Stop}" AutomationProperties.Name="{x:Static app:Strings.Stop}">
+          <controls:Icon Data="{x:Static local:Icons.Stop}" />
+        </Button>
         <ProgressBar Grid.Column="1" IsIndeterminate="True" MinWidth="24" Width="24" Margin="0,0,10,0"
                      IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
         <TextBlock Grid.Column="2" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -307,14 +307,28 @@
                 AutomationProperties.Name="{x:Static app:Strings.Preset}" ToolTip.Tip="{Binding SelectedPreset.Description}" />
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-        <ToggleButton Content="⚙" IsChecked="{Binding IsSettingsOpen}" VerticalAlignment="Stretch"
-                      ToolTip.Tip="{x:Static app:Strings.Settings}" AutomationProperties.Name="{x:Static app:Strings.Settings}" />
+        <ToggleButton IsChecked="{Binding IsSettingsOpen}" VerticalAlignment="Stretch"
+                      ToolTip.Tip="{x:Static app:Strings.Settings}" AutomationProperties.Name="{x:Static app:Strings.Settings}">
+          <controls:Icon Data="{x:Static local:Icons.Settings}" />
+        </ToggleButton>
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" IsVisible="{Binding HasFiles}">
-          <Button Content="{x:Static app:Strings.Add}" Click="OnAddFilesClick" />
-          <Button Content="{x:Static app:Strings.Recompress}" Command="{Binding ReprocessCommand}"
-                  ToolTip.Tip="{x:Static app:Strings.RecompressTip}" />
-          <Button Content="✕" Command="{Binding ClearCommand}" VerticalAlignment="Stretch"
-                  ToolTip.Tip="{x:Static app:Strings.Clear}" AutomationProperties.Name="{x:Static app:Strings.Clear}" />
+          <Button Click="OnAddFilesClick" AutomationProperties.Name="{x:Static app:Strings.Add}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <controls:Icon Data="{x:Static local:Icons.Add}" />
+              <TextBlock Text="{x:Static app:Strings.Add}" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding ReprocessCommand}" ToolTip.Tip="{x:Static app:Strings.RecompressTip}"
+                  AutomationProperties.Name="{x:Static app:Strings.Recompress}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <controls:Icon Data="{x:Static local:Icons.Recompress}" />
+              <TextBlock Text="{x:Static app:Strings.Recompress}" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding ClearCommand}" VerticalAlignment="Stretch"
+                  ToolTip.Tip="{x:Static app:Strings.Clear}" AutomationProperties.Name="{x:Static app:Strings.Clear}">
+            <controls:Icon Data="{x:Static local:Icons.Clear}" />
+          </Button>
         </StackPanel>
       </StackPanel>
     </Grid>

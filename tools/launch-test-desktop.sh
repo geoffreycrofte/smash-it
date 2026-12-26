@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Opens the packaged app (tools/package-desktop.sh) on a real desktop and uses it like someone would: images
-# compressed, the before/after view opened by a double-click then with Enter, and closed with Escape. Fails when the
-# app doesn't start, crashes, or a window doesn't show. Screenshots and logs go to artifacts/launch-test/.
+# compressed, the before/after view opened by a double-click then with Enter, and closed with Escape, one more image
+# given to a second launch. Fails when the app doesn't start, crashes, or a window doesn't show. Screenshots and logs
+# go to artifacts/launch-test/.
 #
 #   macOS    bash tools/launch-test-desktop.sh
 #   Linux    xvfb-run -a -s "-screen 0 1280x900x24" bash tools/launch-test-desktop.sh
@@ -81,6 +82,7 @@ fi
 main_open() { [ -n "$(main_window)" ]; }
 preview_closed() { ! preview_open; }
 images_done() { [ "$(find "$work/images" -type f | wc -l)" -ge 6 ]; } # three images and their three results
+last_done() { [ "$(find "$work/images" -type f | wc -l)" -ge 8 ]; } # and the fourth
 
 # 1. The app as downloaded, English, without the questions and the network of a first launch. Someone's own settings
 #    are never touched.
@@ -98,11 +100,15 @@ if [ $system = macos ]; then
   ditto -x -k "$root/artifacts/SmashIt-macos-arm64.zip" "$work"
   # Through Launch Services, like a double-click in the Finder.
   open --stdout "$work/app.log" --stderr "$work/app-errors.log" "$work/Smash It.app" --args "${images[@]}"
+  program="$work/Smash It.app/Contents/MacOS/SmashIt.Desktop"
   started() { pid=$(pgrep -f "$work/Smash It.app/Contents/MacOS/SmashIt.Desktop" | head -n 1) && [ -n "$pid" ]; }
   wait_for 30 "L'app est lancée" started
+  # The splash, to look at: one of these has it.
+  for shot in 1 2 3; do sleep 0.6; screenshot "0-startup-$shot" || true; done
 else
   tar -xzf "$root/artifacts/SmashIt-linux-x64.tar.gz" -C "$work"
-  "$work/smash-it/SmashIt.Desktop" "${images[@]}" > "$work/app.log" 2>&1 &
+  program="$work/smash-it/SmashIt.Desktop"
+  "$program" "${images[@]}" > "$work/app.log" 2>&1 &
   pid=$!
 fi
 wait_for 60 "La fenêtre principale est ouverte" main_open
@@ -130,6 +136,14 @@ wait_for 20 "La comparaison s'ouvre avec Entrée" preview_open
 key Escape
 wait_for 10 "Échap la ferme encore" preview_closed
 
+# 5. A second launch gives its file to the open window, and leaves.
+cp "$root/assets/branding/mascot-360.png" "$work/images/second launch.png"
+"$program" "$work/images/second launch.png" > "$work/second.log" 2>&1 &
+second=$!
+second_left() { ! kill -0 "$second" 2> /dev/null; }
+wait_for 20 "Un second lancement laisse la main au premier" second_left
+wait_for 30 "Son image est compressée dans la fenêtre ouverte" last_done
 sleep 1
+screenshot 4-second-launch
 kill -0 "$pid" 2> /dev/null || { echo "✖ L'app s'est arrêtée."; exit 1; }
 echo "✔ Smash It s'ouvre et fonctionne sur $system"

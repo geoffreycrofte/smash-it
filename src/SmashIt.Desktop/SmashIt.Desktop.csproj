@@ -29,6 +29,8 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <!-- The same splash as the Windows app. -->
+    <AvaloniaResource Include="..\SmashIt.App\Assets\SmashIt-splash.png" Link="Assets\SmashIt-splash.png" />
   </ItemGroup>
 
   <ItemGroup>

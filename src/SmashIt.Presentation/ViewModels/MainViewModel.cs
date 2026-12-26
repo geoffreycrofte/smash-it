@@ -203,7 +203,8 @@ public sealed record LanguageChoice(AppLanguage Language)
     {
         AppLanguage.English => "English",
         AppLanguage.French => "Français",
-        _ => L10n.T("Automatic (Windows language)", "Automatique (langue de Windows)"),
+        _ when OperatingSystem.IsWindows() => L10n.T("Automatic (Windows language)", "Automatique (langue de Windows)"),
+        _ => L10n.T("Automatic (system language)", "Automatique (langue du système)"),
     };
 
     public override string ToString() => Label;
