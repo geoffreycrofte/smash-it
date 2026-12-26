@@ -24,6 +24,7 @@ How this file works:
 
 ### Fixed
 - AV1 videos now keep their dates and location when "Remove metadata" is unticked; the app always removed them.
+- A damaged or crafted HEIC or AVIF file can no longer freeze the app when "Remove metadata" is unticked.
 
 ## v0.5.0 · November 21, 2026
 
