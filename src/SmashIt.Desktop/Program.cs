@@ -1,4 +1,5 @@
 using Avalonia;
+using SmashIt.Core.Shell;
 
 namespace SmashIt.Desktop;
 
@@ -9,6 +10,10 @@ public static class Program
     public static int Main(string[] args)
     {
         L10n.Use(AppSettings.Current.Language);
+        // Another window is open: it takes these files.
+        using var instance = PrimaryInstance.TryBecomePrimary(AppSettings.Folder, args);
+        if (instance is null) return 0;
+        App.Instance = instance;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

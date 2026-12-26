@@ -21,6 +21,7 @@ Traduction française de CHANGELOG.md, montrée dans « Voir les nouveautés » 
 
 ### Corrections
 - Les vidéos AV1 gardent désormais leur date et leur lieu quand « Supprimer les métadonnées » est décoché ; l'app les retirait toujours.
+- Un fichier HEIC ou AVIF abîmé ou piégé ne peut plus bloquer l'app quand « Supprimer les métadonnées » est décoché.
 
 ## v0.5.0 · 21 novembre 2026
 

@@ -9,20 +9,20 @@ public static class Converters
 {
     /// <summary>
     /// The view-models name icons by their Segoe Fluent Icons glyph (the Windows app's font). That font only exists on
-    /// Windows: here each one becomes a symbol every system has.
+    /// Windows: here each one becomes one of <see cref="Icons"/>.
     /// </summary>
-    public static readonly IValueConverter Glyph = new FuncValueConverter<string?, string>(glyph => glyph switch
+    public static readonly IValueConverter Glyph = new FuncValueConverter<string?, Geometry?>(glyph => glyph switch
     {
-        "" => "📊", // Slideshow
-        "" => "🖼", // Photo
-        "" => "📄", // PDF
-        "" => "🎬", // Video
-        "" => "🎵", // Audio
-        "" => "📄", // Page
-        "" => "✓",  // CheckMark
-        "" => "–",  // Remove
-        "" => "⚠",  // Error
-        _ => string.Empty,
+        "" => Icons.Slides, // Slideshow
+        "" => Icons.Image, // Photo
+        "" => Icons.Document, // PDF
+        "" => Icons.Video, // Video
+        "" => Icons.Audio, // Audio
+        "" => Icons.Document, // Page
+        "" => Icons.Done,  // CheckMark
+        "" => Icons.Skipped,  // Remove
+        "" => Icons.Error,  // Error
+        _ => null,
     });
 
     /// <summary>The row thumbnail, loaded by <see cref="AvaloniaDesktop"/> as an Avalonia image.</summary>

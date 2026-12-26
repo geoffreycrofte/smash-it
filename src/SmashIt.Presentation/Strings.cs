@@ -132,7 +132,9 @@ public static class Strings
     public static string AllFiles => T("All files", "Tous les fichiers");
     public static string KeepOriginals => T("Keep the originals", "Garder les originaux");
     public static string KeepOriginalsNote => T(
-        "Unchecked, the result replaces the original, which goes to the Recycle Bin.",
+        OperatingSystem.IsWindows()
+            ? "Unchecked, the result replaces the original, which goes to the Recycle Bin."
+            : "Unchecked, the result replaces the original, which goes to the Trash.",
         "Décoché, le résultat remplace l'original, qui part dans la Corbeille.");
     public static string SaveResults => T("Save the compressed files", "Enregistrer les fichiers compressés");
     public static string NextToOriginals => T("Next to the originals, as “name-compressed.ext”", "À côté des originaux, sous le nom « nom-compressed.ext »");
@@ -187,8 +189,8 @@ public static class Strings
     public static string Before => T("Before", "Avant");
     public static string After => T("After", "Après");
     public static string PreviewHint => T(
-        "Drag the handle or use ← →. Double-click: back to the middle. Z: 100 %. Esc: close.",
-        "Glissez la poignée ou utilisez ← →. Double-clic : retour au centre. Z : 100 %. Échap : fermer.");
+        "Drag the handle or use ← →. Double-click: back to the middle. Z:\u00A0100\u00A0%. Esc:\u00A0close.",
+        "Glissez la poignée ou utilisez ← →. Double-clic : retour au centre. Z\u00A0:\u00A0100\u00A0%. Échap\u00A0: fermer.");
     public static string ActualSize => "100 %";
     public static string ActualSizeName => T("100 % zoom", "Zoom à 100 %");
     public static string ActualSizeTip => T(
