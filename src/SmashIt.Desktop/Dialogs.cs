@@ -92,7 +92,7 @@ public sealed class WhereToSaveDialog : DialogWindow
     }
 }
 
-/// <summary>Release notes, newest first, as plain text (the Markdown is shown as written).</summary>
+/// <summary>Release notes, newest first.</summary>
 public sealed class ReleaseNotesDialog : DialogWindow
 {
     /// <summary>For Avalonia's XAML tooling only.</summary>
@@ -114,13 +114,13 @@ public sealed class ReleaseNotesDialog : DialogWindow
                 Children =
                 {
                     new TextBlock { Text = heading, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
-                    new SelectableTextBlock { Text = release.Notes.Trim(), TextWrapping = TextWrapping.Wrap },
+                    ReleaseNotesView.Render(release.Notes),
                 },
             });
         }
 
         var close = new Button { Content = Strings.Close, IsDefault = true, IsCancel = true };
         close.Click += (_, _) => Close();
-        SetContent(new ScrollViewer { Content = notes, MaxHeight = 440 }, close);
+        SetContent(new ScrollViewer { Content = notes, MaxHeight = 440, Padding = new Thickness(0, 0, 12, 0) }, close);
     }
 }
