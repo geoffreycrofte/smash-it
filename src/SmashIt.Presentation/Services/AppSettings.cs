@@ -8,8 +8,11 @@ namespace SmashIt.Presentation.Services;
 /// <summary>Preferences kept between launches, in %LOCALAPPDATA%\SmashIt\settings.json.</summary>
 public sealed class AppSettings
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SmashIt", "settings.json");
+    /// <summary>The user's own folder for Smash It.</summary>
+    public static string Folder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SmashIt");
+
+    private static readonly string FilePath = Path.Combine(Folder, "settings.json");
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -82,7 +85,7 @@ public sealed class AppSettings
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            Directory.CreateDirectory(Folder);
             File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Json));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -8,7 +8,13 @@ namespace SmashIt.Presentation.Services;
 /// </summary>
 public static class PreviewCache
 {
-    private static readonly string Root = Path.Combine(Path.GetTempPath(), "SmashIt", "Preview");
+    /// <summary>
+    /// In the temporary folder on Windows, where it is the user's own. Linux shares one between every account: there,
+    /// and on macOS, the copies stay in the user's folder.
+    /// </summary>
+    private static readonly string Root = OperatingSystem.IsWindows()
+        ? Path.Combine(Path.GetTempPath(), "SmashIt", "Preview")
+        : Path.Combine(AppSettings.Folder, "Preview");
     private static readonly string Folder = Path.Combine(Root, Environment.ProcessId.ToString());
 
     /// <summary>Copies <paramref name="path"/> into the cache; <c>null</c> if that failed (no preview then).</summary>
@@ -16,7 +22,8 @@ public static class PreviewCache
     {
         try
         {
-            Directory.CreateDirectory(Folder);
+            if (OperatingSystem.IsWindows()) Directory.CreateDirectory(Folder);
+            else Directory.CreateDirectory(Folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var copy = Path.Combine(Folder, Guid.NewGuid().ToString("N") + Path.GetExtension(path));
             File.Copy(path, copy);
             return copy;
