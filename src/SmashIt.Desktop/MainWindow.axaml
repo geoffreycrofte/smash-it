@@ -35,7 +35,7 @@
 
         <!-- File list -->
         <Border Grid.Row="1" Classes="card" Margin="16,0" Padding="0">
-          <Grid RowDefinitions="Auto,*">
+          <Grid RowDefinitions="Auto,*" SizeChanged="OnEmptyAreaSizeChanged">
             <!-- Column headers: only above files. -->
             <Grid Margin="16,10" ColumnDefinitions="40,12,24,12,*,12,100,12,100,12,170,12,40" IsVisible="{Binding HasFiles}">
               <TextBlock Grid.Column="4" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnFile}" />
@@ -44,7 +44,7 @@
               <TextBlock Grid.Column="10" Classes="secondary" FontSize="12" Text="{x:Static app:Strings.ColumnGain}" HorizontalAlignment="Right" />
             </Grid>
 
-            <ListBox x:Name="FileList" Grid.Row="1" ItemsSource="{Binding Files}" SelectionMode="Multiple"
+            <ListBox x:Name="FileList" Classes="files" Grid.Row="1" ItemsSource="{Binding Files}" SelectionMode="Multiple"
                      Background="Transparent" IsVisible="{Binding HasFiles}" DoubleTapped="OnFileDoubleTapped"
                      AutomationProperties.Name="{x:Static app:Strings.FileList}">
               <ListBox.ItemTemplate>
@@ -70,8 +70,11 @@
                     </StackPanel>
                     <TextBlock Grid.Column="6" Text="{Binding OriginalSizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="8" Text="{Binding FinalSizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="10" Text="{Binding GainText}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                               Foreground="{DynamicResource SmashAccentText}" />
+                    <StackPanel Grid.Column="10" Spacing="4" VerticalAlignment="Center">
+                      <TextBlock Classes="gain" Classes.saved="{Binding HasSavedShare}" Text="{Binding GainText}" HorizontalAlignment="Right" />
+                      <ProgressBar Classes="saved" HorizontalAlignment="Right" Value="{Binding SavedShare, Mode=OneWay}"
+                                   IsVisible="{Binding HasSavedShare}" />
+                    </StackPanel>
                     <Button Grid.Column="12" Width="32" Height="32" Padding="0" Background="Transparent" Click="OnPreviewClick"
                             HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                             IsVisible="{Binding CanPreview}" ToolTip.Tip="{x:Static app:Strings.Compare}"
@@ -86,9 +89,14 @@
             <!-- Empty state -->
             <StackPanel Grid.Row="1" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
                         IsVisible="{Binding IsEmpty}">
-              <controls:Icon Data="{x:Static local:Icons.Drop}" Width="48" Height="48" TextElement.Foreground="{DynamicResource SmashTextSecondary}" />
-              <TextBlock Text="{x:Static app:Strings.EmptyTitle}" FontSize="20" FontWeight="SemiBold"
-                         TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" />
+              <!-- Decorative; gives way to the texts in a small window (OnEmptyAreaSizeChanged). -->
+              <Grid x:Name="Hero" Width="320" Height="220" Margin="0,0,0,8" IsHitTestVisible="False">
+                <Path Data="{x:Static local:Paint.Slash}" Fill="{DynamicResource SmashPaint}" VerticalAlignment="Center" />
+                <Image Source="/Assets/SmashIt-splash.png" RenderOptions.BitmapInterpolationMode="HighQuality"
+                       AutomationProperties.AccessibilityView="Raw" />
+              </Grid>
+              <TextBlock Classes="title" Text="{x:Static app:Strings.EmptyTitle}" FontSize="26" TextAlignment="Center" MaxWidth="560" />
+              <Path Classes="stroke" Width="150" Height="9" HorizontalAlignment="Center" Margin="0,0,0,4" />
               <TextBlock Text="{x:Static app:Strings.EmptyDetails}" Classes="secondary"
                          TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" />
               <!-- For those who don't or can't drag and drop. -->
@@ -102,7 +110,10 @@
       <!-- Settings, one section per kind of file -->
       <ScrollViewer Grid.Column="1" Width="360" Padding="0,0,16,0" IsVisible="{Binding IsSettingsOpen}">
         <StackPanel Spacing="16" Margin="4,0,0,16">
-          <TextBlock Text="{x:Static app:Strings.Settings}" FontSize="20" FontWeight="SemiBold" />
+          <StackPanel Spacing="4">
+            <TextBlock Classes="title" Text="{x:Static app:Strings.Settings}" />
+            <Path Classes="stroke" />
+          </StackPanel>
 
           <!-- Preset: one choice for every kind of file; touching a setting below turns it into "Custom". -->
           <Border Classes="card">
@@ -293,7 +304,7 @@
         </Button>
         <ProgressBar Grid.Column="1" IsIndeterminate="True" MinWidth="24" Width="24" Margin="0,0,10,0"
                      IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="2" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+        <TextBlock Grid.Column="2" Text="{Binding Summary}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                    AutomationProperties.LiveSetting="Polite" />
       </Grid>
       <HyperlinkButton NavigateUri="https://geoffreycrofte.com/project/smash-it" VerticalAlignment="Center" Padding="0"

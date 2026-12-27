@@ -32,7 +32,7 @@
       </Setter>
     </Style>
     <Style Selector="controls|SplitHandle:focus-visible /template/ Border#Ring">
-      <Setter Property="BorderBrush" Value="#005FB8" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SmashPaint}" />
       <Setter Property="BorderThickness" Value="4" />
     </Style>
   </Window.Styles>
@@ -41,7 +41,7 @@
     <!-- Summary -->
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16" Margin="0,0,0,12">
       <StackPanel>
-        <TextBlock x:Name="FileNameText" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="FileNameText" FontSize="22" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
         <TextBlock x:Name="SizesText" Classes="secondary" />
       </StackPanel>
       <TextBlock Grid.Column="1" Classes="secondary" VerticalAlignment="Bottom" TextWrapping="Wrap" MaxWidth="460"

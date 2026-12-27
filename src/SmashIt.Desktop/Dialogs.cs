@@ -43,7 +43,15 @@ public abstract class DialogWindow : Window
             Spacing = 20,
             Children =
             {
-                new TextBlock { Text = Title, FontSize = 20, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap },
+                new StackPanel
+                {
+                    Spacing = 4,
+                    Children =
+                    {
+                        new TextBlock { Text = Title, Classes = { "title" } },
+                        new Avalonia.Controls.Shapes.Path { Classes = { "stroke" } },
+                    },
+                },
                 body,
                 footer,
             },
