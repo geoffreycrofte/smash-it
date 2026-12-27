@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Opens the packaged app (tools/package-desktop.sh) on a real desktop and uses it like someone would: images
 # compressed, the before/after view opened by a double-click then with Enter, and closed with Escape, one more image
-# given to a second launch. Fails when the app doesn't start, crashes, or a window doesn't show. Screenshots and logs
-# go to artifacts/launch-test/.
+# given to a second launch. Fails when the app doesn't start, crashes, or a window doesn't show (on macOS, the splash
+# too). Screenshots and logs go to artifacts/launch-test/.
 #
 #   macOS    bash tools/launch-test-desktop.sh
 #   Linux    xvfb-run -a -s "-screen 0 1280x900x24" bash tools/launch-test-desktop.sh
@@ -103,8 +103,9 @@ if [ $system = macos ]; then
   program="$work/Smash It.app/Contents/MacOS/SmashIt.Desktop"
   started() { pid=$(pgrep -f "$work/Smash It.app/Contents/MacOS/SmashIt.Desktop" | head -n 1) && [ -n "$pid" ]; }
   wait_for 30 "L'app est lancée" started
-  # The splash, to look at: one of these has it.
-  for shot in 1 2 3; do sleep 0.6; screenshot "0-startup-$shot" || true; done
+  splash=$("$work/desktop" splash "$pid") || { echo "✖ L'écran de démarrage ne s'affiche pas."; exit 1; }
+  screenshot 0-splash
+  echo "✔ L'écran de démarrage s'affiche ($splash)"
 else
   tar -xzf "$root/artifacts/SmashIt-linux-x64.tar.gz" -C "$work"
   program="$work/smash-it/SmashIt.Desktop"
