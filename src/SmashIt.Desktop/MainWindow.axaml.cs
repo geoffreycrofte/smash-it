@@ -94,6 +94,10 @@ public sealed partial class MainWindow : Window
         return true;
     }
 
+    /// <summary>The mascot only shows when the whole invitation fits under it.</summary>
+    private void OnEmptyAreaSizeChanged(object? sender, SizeChangedEventArgs e) =>
+        Hero.IsVisible = e.NewSize is { Width: >= 420, Height: >= 500 };
+
     private void OnCloseBannerClick(object? sender, RoutedEventArgs e) => _viewModel.Updates.IsBannerOpen = false;
 
     private static IEnumerable<string> LocalPaths(IEnumerable<IStorageItem> items) =>

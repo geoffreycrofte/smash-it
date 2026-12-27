@@ -1,0 +1,45 @@
+<!-- The brand's colors (assets/branding/DESIGN.md): "ink" in dark mode, "a poster on paper" in light mode.
+     Text colors keep at least 4.5:1 on the window, the cards and a selected row; the shapes that matter 3:1. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="SmashWindowBackground" Color="#F1E9DE" />
+      <SolidColorBrush x:Key="SmashCardBackground" Color="#FBF6EE" />
+      <SolidColorBrush x:Key="SmashCardStroke" Color="#D3C5B2" />
+      <SolidColorBrush x:Key="SmashTextSecondary" Color="#5A4B45" />
+      <SolidColorBrush x:Key="SmashSubtleFill" Color="#E7DCCC" />
+      <SolidColorBrush x:Key="SmashAccentText" Color="#B0001E" />
+      <SolidColorBrush x:Key="SmashSelection" Color="#F3D5CC" />
+      <SolidColorBrush x:Key="SmashHover" Color="#F1E7D9" />
+      <SolidColorBrush x:Key="SmashStickerBackground" Color="#C8102E" />
+      <SolidColorBrush x:Key="SmashStickerBackgroundHover" Color="#A80A24" />
+      <BoxShadows x:Key="SmashStickerShadow">3 3 0 0 #17100F</BoxShadows>
+      <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#B0001E" />
+      <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#17100F" />
+      <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="#17100F" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="SmashWindowBackground" Color="#0E0A0C" />
+      <SolidColorBrush x:Key="SmashCardBackground" Color="#1A1316" />
+      <SolidColorBrush x:Key="SmashCardStroke" Color="#33282C" />
+      <SolidColorBrush x:Key="SmashTextSecondary" Color="#ABA19A" />
+      <SolidColorBrush x:Key="SmashSubtleFill" Color="#251B1F" />
+      <SolidColorBrush x:Key="SmashAccentText" Color="#FF5A66" />
+      <SolidColorBrush x:Key="SmashSelection" Color="#3A161D" />
+      <SolidColorBrush x:Key="SmashHover" Color="#251B1F" />
+      <SolidColorBrush x:Key="SmashStickerBackground" Color="#C8102E" />
+      <SolidColorBrush x:Key="SmashStickerBackgroundHover" Color="#D6223B" />
+      <BoxShadows x:Key="SmashStickerShadow">3 3 0 0 #7D6F72</BoxShadows>
+      <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="#FF5A66" />
+      <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="#F3ECE4" />
+      <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="#F3ECE4" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- For large painted shapes, and the bone text on them: the same in both modes. -->
+  <SolidColorBrush x:Key="SmashPaint" Color="#C8102E" />
+  <SolidColorBrush x:Key="SmashOnPaint" Color="#FFF6EE" />
+  <CornerRadius x:Key="ControlCornerRadius">3</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">4</CornerRadius>
+</ResourceDictionary>

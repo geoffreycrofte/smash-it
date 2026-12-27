@@ -72,7 +72,7 @@ public sealed partial class FileItem(string path) : ObservableObject
     public partial FileItemState State { get; set; } = FileItemState.Pending;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OriginalSizeText), nameof(FinalSizeText), nameof(GainText), nameof(StatusGlyph), nameof(Message), nameof(CanPreview))]
+    [NotifyPropertyChangedFor(nameof(OriginalSizeText), nameof(FinalSizeText), nameof(GainText), nameof(StatusGlyph), nameof(Message), nameof(CanPreview), nameof(SavedShare), nameof(HasSavedShare))]
     public partial CompressionResult? Result { get; set; }
 
     public bool IsWorking => State == FileItemState.Working;
@@ -116,6 +116,12 @@ public sealed partial class FileItem(string path) : ObservableObject
             _ => L10n.T("Error", "Erreur"),
         },
     };
+
+    /// <summary>The part of the original size that is gone, from 0 to 1, drawn as a bar in the macOS and Linux app.</summary>
+    public double SavedShare => HasSavedShare ? Result!.SavedRatio : 0;
+
+    public bool HasSavedShare =>
+        Result is { Status: CompressionStatus.Optimized or CompressionStatus.Converted, SavedRatio: > 0 };
 
     public string? Message => Result switch
     {

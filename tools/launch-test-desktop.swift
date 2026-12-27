@@ -1,6 +1,7 @@
 // macOS half of tools/launch-test-desktop.sh: lists an app's windows, and sends it clicks and keys, as a user would.
 //
 //   windows <pid>            one "x y width height" line per window on screen, front to back
+//   splash <pid>             waits up to 10 s for the splash: the app's window that floats above the others
 //   doubleclick <x> <y>      in screen points, from the top left
 //   key <code>               a virtual key code (36 Return, 53 Escape, 123 Left arrow)
 import CoreGraphics
@@ -20,17 +21,37 @@ func post(_ event: CGEvent?) {
 let arguments = Array(CommandLine.arguments.dropFirst())
 let numbers = arguments.dropFirst().compactMap(Double.init)
 
-switch (arguments.first, numbers.count) {
-case ("windows", 1):
+/// The frames of the app's windows on screen, front to back, among those whose level is accepted.
+func frames(of pid: Int, onLevel accepts: (Int) -> Bool) -> [CGRect] {
     let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
     let windows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
-    for window in windows {
-        guard window[kCGWindowOwnerPID as String] as? Int == Int(numbers[0]),
-              window[kCGWindowLayer as String] as? Int == 0, // not the menus nor the tooltips
-              let bounds = window[kCGWindowBounds as String] as? NSDictionary,
-              let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { continue }
-        print(Int(frame.minX), Int(frame.minY), Int(frame.width), Int(frame.height))
+    return windows.compactMap { window in
+        guard window[kCGWindowOwnerPID as String] as? Int == pid,
+              let level = window[kCGWindowLayer as String] as? Int, accepts(level),
+              let bounds = window[kCGWindowBounds as String] as? NSDictionary else { return nil }
+        return CGRect(dictionaryRepresentation: bounds as CFDictionary)
     }
+}
+
+func show(_ frame: CGRect) {
+    print(Int(frame.minX), Int(frame.minY), Int(frame.width), Int(frame.height))
+}
+
+switch (arguments.first, numbers.count) {
+case ("windows", 1):
+    frames(of: Int(numbers[0]), onLevel: { $0 == 0 }).forEach(show) // not the menus nor the tooltips
+
+case ("splash", 1):
+    let floating = Int(CGWindowLevelForKey(.floatingWindow))
+    let deadline = Date().addingTimeInterval(10)
+    while Date() < deadline {
+        if let splash = frames(of: Int(numbers[0]), onLevel: { $0 == floating }).first {
+            show(splash)
+            exit(0)
+        }
+        usleep(50_000)
+    }
+    fail("No splash.")
 
 case ("doubleclick", 2):
     guard CGPreflightPostEventAccess() else { fail("This session may not send clicks (Accessibility permission).") }
@@ -51,5 +72,5 @@ case ("key", 1):
     }
 
 default:
-    fail("Usage: windows <pid> | doubleclick <x> <y> | key <code>")
+    fail("Usage: windows <pid> | splash <pid> | doubleclick <x> <y> | key <code>")
 }
